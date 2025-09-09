@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sistema de Gestión de Citas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.12/dist/sweetalert2.min.css" rel="stylesheet">
+    <style id="app-style">
+        .fc-event {
+            cursor: pointer;
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 0.7rem;
+            padding: 2px 5px;
+        }
+        
+        .cita-card {
+            transition: all 0.3s ease;
+        }
+        
+        .cita-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .active-tab {
+            border-bottom: 2px solid #3b82f6;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+    <div class="flex flex-col h-screen">
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 shadow-lg">
+            <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fas fa-calendar-check text-3xl mr-3"></i>
+                    <h1 class="text-2xl font-bold">CitasApp</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="notification-btn" class="relative p-2 bg-blue-700 rounded-full hover:bg-blue-800">
+            <i class="fas fa-bell"></i>
+            <span id="notification-count" class="notification-badge bg-red-500 text-white rounded-full">3</span>
+          </button>
+                    <div class="flex items-center space-x-2">
+                        <img src="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_960_720.png" alt="Perfil" class="w-10 h-10 rounded-full border-2 border-white">
+                        <span class="hidden md:inline">Admin</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Filtros Rápidos -->
+        <div class="bg-white p-4 shadow">
+            <div class="container mx-auto">
+                <form id="filtros-form" class="flex flex-col md:flex-row gap-4 items-end">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Empleado</label>
+                        <select class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+              <option value="">Todos</option>
+              <option value="1">María López</option>
+              <option value="2">Juan Pérez</option>
+              <option value="3">Ana García</option>
+            </select>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Servicio</label>
+                        <select class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+              <option value="">Todos</option>
+              <option value="1">Corte de cabello</option>
+              <option value="2">Tinte</option>
+              <option value="3">Manicure</option>
+              <option value="4">Pedicure</option>
+            </select>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+                        <select class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+              <option value="">Todos</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="cancelado">Cancelado</option>
+              <option value="completado">Completado</option>
+            </select>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                        <input type="date" class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+              <i class="fas fa-filter mr-2"></i>Aplicar
+            </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div class="flex-grow container mx-auto p-4">
+            <!-- Tabs de Navegación -->
+            <div class="mb-6 border-b">
+                <ul class="flex flex-wrap -mb-px" id="main-tabs">
+                    <li class="mr-2">
+                        <button data-tab="calendario" class="inline-block p-4 active-tab">
+              <i class="far fa-calendar-alt mr-2"></i>Calendario
+            </button>
+                    </li>
+                    <li class="mr-2">
+                        <button data-tab="citas" class="inline-block p-4">
+              <i class="far fa-clock mr-2"></i>Citas
+            </button>
+                    </li>
+                    <li class="mr-2">
+                        <button data-tab="historial" class="inline-block p-4">
+              <i class="fas fa-history mr-2"></i>Historial
+            </button>
+                    </li>
+                    <li class="mr-2">
+                        <button data-tab="metricas" class="inline-block p-4">
+              <i class="fas fa-chart-line mr-2"></i>Métricas
+            </button>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Tab: Calendario -->
+            <div id="tab-calendario" class="tab-content">
+                <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h2 class="text-xl font-semibold">Calendario de Citas</h2>
+                            <p class="text-gray-600">Visualiza y gestiona tus citas</p>
+                        </div>
+                        <div>
+                            <button id="add-cita-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center">
+                <i class="fas fa-plus mr-2"></i> Agregar Cita
+              </button>
+                        </div>
+                    </div>
+                    <div class="flex mb-4">
+                        <button data-view="dayGridMonth" class="calendar-view-btn bg-blue-600 text-white px-3 py-1 rounded-l-lg">Mes</button>
+                        <button data-view="timeGridWeek" class="calendar-view-btn bg-gray-200 text-gray-700 px-3 py-1 rounded-r-lg">Semana</button>
+                    </div>
+                    <div id="calendar" class="h-[600px]"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Citas -->
+            <div id="tab-citas" class="tab-content hidden">
+                <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h2 class="text-xl font-semibold">Lista de Citas</h2>
+                            <p class="text-gray-600">Gestiona tus citas activas</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="filter-btn bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium active">Hoy</button>
+                            <button class="filter-btn bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm font-medium">Esta semana</button>
+                            <button class="filter-btn bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm font-medium">Todas</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Cita 1 -->
+                        <div class="cita-card bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-semibold">Ana Martínez</h3>
+                                    <p class="text-sm text-gray-600">Corte de cabello</p>
+                                </div>
+                                <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Pendiente</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="far fa-calendar-alt mr-2"></i>
+                                <span>Hoy, 15:30</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="far fa-user mr-2"></i>
+                                <span>Asignado a: María López</span>
+                            </div>
+                            <div class="flex justify-between mt-3">
+                                <button class="text-sm text-gray-500 hover:text-gray-700">
+                  <i class="far fa-edit mr-1"></i> Editar
+                </button>
+                                <button class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm">
+                  Confirmar asistencia
+                </button>
+                            </div>
+                        </div>
+
+                        <!-- Cita 2 -->
+                        <div class="cita-card bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-semibold">Carlos Rodríguez</h3>
+                                    <p class="text-sm text-gray-600">Manicure</p>
+                                </div>
+                                <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Confirmado</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="far fa-calendar-alt mr-2"></i>
+                                <span>Hoy, 16:00</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="far fa-user mr-2"></i>
+                                <span>Asignado a: Juan Pérez</span>
+                            </div>
+                            <div class="flex justify-between mt-3">
+                                <button class="text-sm text-gray-500 hover:text-gray-700">
+                  <i class="far fa-edit mr-1"></i> Editar
+                </button>
+                                <button class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+                  Completar servicio
+                </button>
+                            </div>
+                        </div>
+
+                        <!-- Cita 3 -->
+                        <div class="cita-card bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-semibold">Luisa González</h3>
+                                    <p class="text-sm text-gray-600">Tinte de cabello</p>
+                                </div>
+                                <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Cancelado</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="far fa-calendar-alt mr-2"></i>
+                                <span>Hoy, 17:15</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="far fa-user mr-2"></i>
+                                <span>Asignado a: Ana García</span>
+                            </div>
+                            <div class="flex justify-between mt-3">
+                                <button class="text-sm text-gray-500 hover:text-gray-700">
+                  <i class="far fa-edit mr-1"></i> Editar
+                </button>
+                                <button class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">
+                  Reprogramar
+                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex justify-center">
+                        <button class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+              Cargar más citas
+            </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Historial -->
+            <div id="tab-historial" class="tab-content hidden">
+                <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h2 class="text-xl font-semibold">Historial de Servicios</h2>
+                            <p class="text-gray-600">Registro de servicios completados</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="filter-btn bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium active">Esta semana</button>
+                            <button class="filter-btn bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm font-medium">Este mes</button>
+                            <button class="filter-btn bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm font-medium">Personalizado</button>
+                        </div>
+                    </div>
+
+                    <!-- Empleado 1 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center">
+                            <img src="https://cdn.pixabay.com/photo/2016/08/08/09/17/avatar-1577909_960_720.png" alt="María López" class="w-8 h-8 rounded-full mr-2"> María López
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="py-2 px-4 border-b text-left">Cliente</th>
+                                        <th class="py-2 px-4 border-b text-left">Servicio</th>
+                                        <th class="py-2 px-4 border-b text-left">Fecha</th>
+                                        <th class="py-2 px-4 border-b text-left">Duración</th>
+                                        <th class="py-2 px-4 border-b text-left">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="py-2 px-4 border-b">Elena Fuentes</td>
+                                        <td class="py-2 px-4 border-b">Corte de cabello</td>
+                                        <td class="py-2 px-4 border-b">05/06/2025</td>
+                                        <td class="py-2 px-4 border-b">45 min</td>
+                                        <td class="py-2 px-4 border-b">$35.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-4 border-b">Carmen Díaz</td>
+                                        <td class="py-2 px-4 border-b">Tinte + Corte</td>
+                                        <td class="py-2 px-4 border-b">04/06/2025</td>
+                                        <td class="py-2 px-4 border-b">2h 30min</td>
+                                        <td class="py-2 px-4 border-b">$75.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Empleado 2 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center">
+                            <img src="https://cdn.pixabay.com/photo/2016/08/20/05/38/avatar-1606916_960_720.png" alt="Juan Pérez" class="w-8 h-8 rounded-full mr-2"> Juan Pérez
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="py-2 px-4 border-b text-left">Cliente</th>
+                                        <th class="py-2 px-4 border-b text-left">Servicio</th>
+                                        <th class="py-2 px-4 border-b text-left">Fecha</th>
+                                        <th class="py-2 px-4 border-b text-left">Duración</th>
+                                        <th class="py-2 px-4 border-b text-left">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="py-2 px-4 border-b">Roberto Sánchez</td>
+                                        <td class="py-2 px-4 border-b">Corte y afeitado</td>
+                                        <td class="py-2 px-4 border-b">06/06/2025</td>
+                                        <td class="py-2 px-4 border-b">1h</td>
+                                        <td class="py-2 px-4 border-b">$45.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-4 border-b">Miguel Torres</td>
+                                        <td class="py-2 px-4 border-b">Corte de cabello</td>
+                                        <td class="py-2 px-4 border-b">03/06/2025</td>
+                                        <td class="py-2 px-4 border-b">30min</td>
+                                        <td class="py-2 px-4 border-b">$25.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between mt-6">
+                        <button class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+              <i class="fas fa-download mr-2"></i>Exportar a Excel
+            </button>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+                <i class="fas fa-chevron-left"></i>
+              </button>
+                            <button class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
+                <i class="fas fa-chevron-right"></i>
+              </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Métricas -->
+            <div id="tab-metricas" class="tab-content hidden">
+                <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h2 class="text-xl font-semibold">Métricas</h2>
+                            <p class="text-gray-600">Resumen de desempeño</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-medium text-gray-700">Periodo:</label>
+                            <select class="px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                <option>Esta semana</option>
+                <option>Este mes</option>
+                <option>Este trimestre</option>
+                <option>Este año</option>
+              </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <!-- Métrica 1 -->
+                        <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg border border-blue-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-blue-800 text-sm font-medium">Total de Citas</p>
+                                    <h3 class="text-2xl font-bold text-blue-900">42</h3>
+                                </div>
+                                <div class="bg-blue-200 p-2 rounded-lg">
+                                    <i class="fas fa-calendar-check text-blue-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-blue-800 text-xs mt-2">
+                                <i class="fas fa-arrow-up"></i> 12% desde la semana anterior
+                            </p>
+                        </div>
+
+                        <!-- Métrica 2 -->
+                        <div class="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-lg border border-green-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-green-800 text-sm font-medium">Citas Completadas</p>
+                                    <h3 class="text-2xl font-bold text-green-900">28</h3>
+                                </div>
+                                <div class="bg-green-200 p-2 rounded-lg">
+                                    <i class="fas fa-check-circle text-green-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-green-800 text-xs mt-2">
+                                <i class="fas fa-arrow-up"></i> 8% desde la semana anterior
+                            </p>
+                        </div>
+
+                        <!-- Métrica 3 -->
+                        <div class="bg-gradient-to-br from-red-50 to-red-100 p-4 rounded-lg border border-red-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-red-800 text-sm font-medium">Citas Canceladas</p>
+                                    <h3 class="text-2xl font-bold text-red-900">5</h3>
+                                </div>
+                                <div class="bg-red-200 p-2 rounded-lg">
+                                    <i class="fas fa-calendar-times text-red-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-red-800 text-xs mt-2">
+                                <i class="fas fa-arrow-down"></i> 2% desde la semana anterior
+                            </p>
+                        </div>
+
+                        <!-- Métrica 4 -->
+                        <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-lg border border-purple-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-purple-800 text-sm font-medium">Ingresos</p>
+                                    <h3 class="text-2xl font-bold text-purple-900">$1,250</h3>
+                                </div>
+                                <div class="bg-purple-200 p-2 rounded-lg">
+                                    <i class="fas fa-dollar-sign text-purple-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-purple-800 text-xs mt-2">
+                                <i class="fas fa-arrow-up"></i> 15% desde la semana anterior
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-white border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-medium mb-3">Citas por Servicio</h4>
+                            <div class="h-64" id="chart-servicios"></div>
+                        </div>
+                        <div class="bg-white border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-medium mb-3">Desempeño por Empleado</h4>
+                            <div class="h-64" id="chart-empleados"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-gray-200 rounded-lg p-4">
+                        <h4 class="font-medium mb-3">Tendencia de Citas</h4>
+                        <div class="h-64" id="chart-tendencia"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-gray-800 text-white p-4 mt-4">
+            <div class="container mx-auto text-center">
+                <p>© 2025 CitasApp - Sistema de Gestión de Citas</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal: Agregar Cita -->
+    <div id="modal-agregar-cita" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-md">
+            <div class="flex justify-between items-center border-b px-6 py-4">
+                <h3 class="text-lg font-medium">Agendar Nueva Cita</h3>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-gray-500">
+          <i class="fas fa-times"></i>
+        </button>
+            </div>
+            <div class="p-6">
+                <form id="cita-form">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Cliente</label>
+                        <select class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+              <option value="">Seleccionar cliente</option>
+              <option value="1">Ana Martínez</option>
+              <option value="2">Carlos Rodríguez</option>
+              <option value="3">Luisa González</option>
+              <option value="new">+ Nuevo cliente</option>
+            </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Servicio</label>
+                        <select class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+              <option value="">Seleccionar servicio</option>
+              <option value="1">Corte de cabello</option>
+              <option value="2">Tinte</option>
+              <option value="3">Manicure</option>
+              <option value="4">Pedicure</option>
+            </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                            <input type="date" class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Hora</label>
+                            <input type="time" class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Empleado</label>
+                        <select class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+              <option value="">Seleccionar empleado</option>
+              <option value="1">María López</option>
+              <option value="2">Juan Pérez</option>
+              <option value="3">Ana García</option>
+            </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Notas adicionales</label>
+                        <textarea class="w-full px-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2"></textarea>
+                    </div>
+                    <div class="mt-6 flex justify-end">
+                        <button type="button" id="cancel-btn" class="mr-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+              Cancelar
+            </button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+              Guardar Cita
+            </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Notificaciones -->
+    <div id="modal-notificaciones" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-md max-h-[80vh] flex flex-col">
+            <div class="flex justify-between items-center border-b px-6 py-4">
+                <h3 class="text-lg font-medium">Notificaciones</h3>
+                <button id="close-notifications-btn" class="text-gray-400 hover:text-gray-500">
+          <i class="fas fa-times"></i>
+        </button>
+            </div>
+            <div class="overflow-y-auto p-4 flex-grow">
+                <div class="mb-4 p-3 bg-blue-50 border-l-4 border-blue-500 rounded-r">
+                    <div class="flex justify-between">
+                        <p class="font-medium">Nueva cita agendada</p>
+                        <span class="text-xs text-gray-500">Hace 5 min</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Ana Martínez agendó una cita para corte de cabello hoy a las 15:30.</p>
+                </div>
+                <div class="mb-4 p-3 bg-yellow-50 border-l-4 border-yellow-500 rounded-r">
+                    <div class="flex justify-between">
+                        <p class="font-medium">Recordatorio de cita</p>
+                        <span class="text-xs text-gray-500">Hace 30 min</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Tienes una cita con Carlos Rodríguez a las 16:00 para manicure.</p>
+                </div>
+                <div class="mb-4 p-3 bg-red-50 border-l-4 border-red-500 rounded-r">
+                    <div class="flex justify-between">
+                        <p class="font-medium">Cita cancelada</p>
+                        <span class="text-xs text-gray-500">Hace 1 hora</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Luisa González ha cancelado su cita para tinte de cabello a las 17:15.</p>
+                </div>
+            </div>
+            <div class="border-t px-6 py-3 text-center">
+                <button class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+          Marcar todas como leídas
+        </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FullCalendar JS -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.12/dist/sweetalert2.all.min.js"></script>
+    <!-- ApexCharts -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+    <script id="app-script">
+        document.addEventListener('DOMContentLoaded', function() {
+            // Inicializar FullCalendar
+            const calendarEl = document.getElementById('calendar');
+            if (calendarEl) {
+                const calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    locale: 'es',
+                    headerToolbar: {
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: ''
+                    },
+                    events: [{
+                        title: 'Ana Martínez - Corte',
+                        start: new Date(new Date().setHours(15, 30)),
+                        end: new Date(new Date().setHours(16, 15)),
+                        backgroundColor: '#FCD34D',
+                        borderColor: '#F59E0B',
+                        textColor: '#78350F'
+                    }, {
+                        title: 'Carlos Rodríguez - Manicure',
+                        start: new Date(new Date().setHours(16, 0)),
+                        end: new Date(new Date().setHours(17, 0)),
+                        backgroundColor: '#93C5FD',
+                        borderColor: '#3B82F6',
+                        textColor: '#1E3A8A'
+                    }, {
+                        title: 'Luisa González - Tinte',
+                        start: new Date(new Date().setHours(17, 15)),
+                        end: new Date(new Date().setHours(19, 0)),
+                        backgroundColor: '#FCA5A5',
+                        borderColor: '#EF4444',
+                        textColor: '#7F1D1D'
+                    }],
+                    eventClick: function(info) {
+                        Swal.fire({
+                            title: 'Detalles de la cita',
+                            html: `
+                <div class="text-left">
+                  <p><strong>Cliente:</strong> ${info.event.title.split(' - ')[0]}</p>
+                  <p><strong>Servicio:</strong> ${info.event.title.split(' - ')[1]}</p>
+                  <p><strong>Horario:</strong> ${info.event.start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${info.event.end.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                </div>
+              `,
+                            showCancelButton: true,
+                            confirmButtonText: 'Editar',
+                            cancelButtonText: 'Cerrar'
+                        });
+                    },
+                    dateClick: function(info) {
+                        showAddCitaModal();
+                    }
+                });
+                calendar.render();
+
+                // Cambiar vista del calendario
+                document.querySelectorAll('.calendar-view-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const view = btn.getAttribute('data-view');
+                        calendar.changeView(view);
+
+                        document.querySelectorAll('.calendar-view-btn').forEach(b => {
+                            b.classList.remove('bg-blue-600', 'text-white');
+                            b.classList.add('bg-gray-200', 'text-gray-700');
+                        });
+
+                        btn.classList.remove('bg-gray-200', 'text-gray-700');
+                        btn.classList.add('bg-blue-600', 'text-white');
+                    });
+                });
+            }
+
+            // Navegación por tabs
+            document.querySelectorAll('#main-tabs button').forEach(button => {
+                button.addEventListener('click', () => {
+                    // Remover clase active de todos los tabs
+                    document.querySelectorAll('#main-tabs button').forEach(btn => {
+                        btn.classList.remove('active-tab');
+                    });
+
+                    // Ocultar todos los contenidos
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.add('hidden');
+                    });
+
+                    // Activar el tab clickeado
+                    button.classList.add('active-tab');
+
+                    // Mostrar el contenido correspondiente
+                    const tabId = button.getAttribute('data-tab');
+                    document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+                    // Inicializar gráficos si estamos en el tab de métricas
+                    if (tabId === 'metricas') {
+                        initCharts();
+                    }
+                });
+            });
+
+            // Modales
+            const addCitaBtn = document.getElementById('add-cita-btn');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const modalAgregarCita = document.getElementById('modal-agregar-cita');
+
+            if (addCitaBtn) {
+                addCitaBtn.addEventListener('click', showAddCitaModal);
+            }
+
+            if (closeModalBtn) {
+                closeModalBtn.addEventListener('click', hideAddCitaModal);
+            }
+
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', hideAddCitaModal);
+            }
+
+            // Modal de notificaciones
+            const notificationBtn = document.getElementById('notification-btn');
+            const closeNotificationsBtn = document.getElementById('close-notifications-btn');
+            const modalNotificaciones = document.getElementById('modal-notificaciones');
+
+            if (notificationBtn) {
+                notificationBtn.addEventListener('click', () => {
+                    modalNotificaciones.classList.remove('hidden');
+                });
+            }
+
+            if (closeNotificationsBtn) {
+                closeNotificationsBtn.addEventListener('click', () => {
+                    modalNotificaciones.classList.add('hidden');
+                });
+            }
+
+            // Formulario de agregar cita
+            const citaForm = document.getElementById('cita-form');
+            if (citaForm) {
+                citaForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Cita agendada',
+                        text: 'La cita ha sido agendada exitosamente',
+                        confirmButtonText: 'Aceptar'
+                    }).then(() => {
+                        hideAddCitaModal();
+                    });
+                });
+            }
+
+            // Inicializar gráficos
+            function initCharts() {
+                // Gráfico por servicios
+                if (document.getElementById('chart-servicios')) {
+                    const optionsServicios = {
+                        series: [{
+                            name: 'Citas',
+                            data: [15, 10, 8, 9]
+                        }],
+                        chart: {
+                            type: 'bar',
+                            height: 250,
+                            toolbar: {
+                                show: false
+                            }
+                        },
+                        plotOptions: {
+                            bar: {
+                                borderRadius: 4,
+                                horizontal: true,
+                            }
+                        },
+                        colors: ['#3b82f6'],
+                        dataLabels: {
+                            enabled: false
+                        },
+                        xaxis: {
+                            categories: ['Corte de cabello', 'Tinte', 'Manicure', 'Pedicure'],
+                        }
+                    };
+
+                    const chartServicios = new ApexCharts(document.getElementById('chart-servicios'), optionsServicios);
+                    chartServicios.render();
+                }
+
+                // Gráfico por empleados
+                if (document.getElementById('chart-empleados')) {
+                    const optionsEmpleados = {
+                        series: [{
+                            name: 'Citas completadas',
+                            data: [12, 8, 8]
+                        }],
+                        chart: {
+                            type: 'bar',
+                            height: 250,
+                            toolbar: {
+                                show: false
+                            }
+                        },
+                        plotOptions: {
+                            bar: {
+                                borderRadius: 4,
+                                horizontal: true,
+                            }
+                        },
+                        colors: ['#10b981'],
+                        dataLabels: {
+                            enabled: false
+                        },
+                        xaxis: {
+                            categories: ['María López', 'Juan Pérez', 'Ana García'],
+                        }
+                    };
+
+                    const chartEmpleados = new ApexCharts(document.getElementById('chart-empleados'), optionsEmpleados);
+                    chartEmpleados.render();
+                }
+
+                // Gráfico de tendencia
+                if (document.getElementById('chart-tendencia')) {
+                    const optionsTendencia = {
+                        series: [{
+                            name: 'Citas',
+                            data: [10, 15, 12, 8, 16, 14, 18]
+                        }],
+                        chart: {
+                            type: 'line',
+                            height: 250,
+                            toolbar: {
+                                show: false
+                            },
+                            zoom: {
+                                enabled: false
+                            }
+                        },
+                        dataLabels: {
+                            enabled: false
+                        },
+                        stroke: {
+                            curve: 'smooth',
+                            width: 3
+                        },
+                        colors: ['#8b5cf6'],
+                        xaxis: {
+                            categories: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+                        },
+                        markers: {
+                            size: 5
+                        }
+                    };
+
+                    const chartTendencia = new ApexCharts(document.getElementById('chart-tendencia'), optionsTendencia);
+                    chartTendencia.render();
+                }
+            }
+
+            function showAddCitaModal() {
+                modalAgregarCita.classList.remove('hidden');
+            }
+
+            function hideAddCitaModal() {
+                modalAgregarCita.classList.add('hidden');
+            }
+
+            // Cerrar modales cuando se hace clic fuera de ellos
+            window.addEventListener('click', function(e) {
+                if (e.target === modalAgregarCita) {
+                    hideAddCitaModal();
+                }
+                if (e.target === modalNotificaciones) {
+                    modalNotificaciones.classList.add('hidden');
+                }
+            });
+
+            // Almacenamiento local para citas (prototipo)
+            function loadCitas() {
+                const citasString = localStorage.getItem('citas');
+                return citasString ? JSON.parse(citasString) : [];
+            }
+
+            function saveCitas(citas) {
+                localStorage.setItem('citas', JSON.stringify(citas));
+            }
+
+            // Para el prototipo, inicializamos con algunas citas si no existen
+            const citas = loadCitas();
+            if (citas.length === 0) {
+                const now = new Date();
+                saveCitas([{
+                    id: 1,
+                    cliente: 'Ana Martínez',
+                    servicio: 'Corte de cabello',
+                    fecha: now.toISOString(),
+                    empleado: 'María López',
+                    estado: 'pendiente'
+                }, {
+                    id: 2,
+                    cliente: 'Carlos Rodríguez',
+                    servicio: 'Manicure',
+                    fecha: now.toISOString(),
+                    empleado: 'Juan Pérez',
+                    estado: 'confirmado'
+                }, {
+                    id: 3,
+                    cliente: 'Luisa González',
+                    servicio: 'Tinte de cabello',
+                    fecha: now.toISOString(),
+                    empleado: 'Ana García',
+                    estado: 'cancelado'
+                }]);
+            }
+        });
+    </script>
+</body>
+
+</html>
